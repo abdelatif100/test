@@ -1,0 +1,158 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// --- Better Auth Models ---
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean
+  image         String?
+  createdAt     DateTime
+  updatedAt     DateTime
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime
+  updatedAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime
+  updatedAt             DateTime
+
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+
+  @@map("verification")
+}
+
+// --- Dashboard Models ---
+
+enum ConsoleCategory {
+  PlayStation
+  Xbox
+  Nintendo
+  Retro
+  Handheld
+}
+
+enum ConsoleCondition {
+  New
+  Used_Excellent @map("Used - Excellent")
+  Refurbished
+}
+
+model Console {
+  id                  String           @id @default(cuid())
+  image               String?
+  category            ConsoleCategory
+  name                String
+  storageCapacity     String?
+  firmwareVersion     String?
+  includedAccessories String[]
+  condition           ConsoleCondition
+  price               Float
+  quantityAvailable   Int
+  externalId          String?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  @@map("console")
+}
+
+enum RequestStatus {
+  Pending
+  In_Progress @map("In Progress")
+  Completed
+  Delivered
+}
+
+enum GameInstallationStatus {
+  Not_Started @map("Not Started")
+  Installed
+  Failed
+}
+
+model InstallationRequest {
+  id           String         @id @default(cuid())
+  customerName String
+  phoneNumber  String
+  consoleId    String?
+  consoleName  String
+  category     ConsoleCategory
+  receivedDate DateTime       @default(now())
+  status       RequestStatus  @default(Pending)
+  notes        String?
+  games        Game[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@map("installation_request")
+}
+
+model Game {
+  id              String                 @id @default(cuid())
+  name            String
+  estimatedSizeGB Float
+  status          GameInstallationStatus @default(Not_Started)
+  notes           String?
+  externalId      String?
+  requestId       String
+  request         InstallationRequest    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("game")
+}
+
+model APIConfig {
+  id              String  @id @default("default")
+  baseUrl         String
+  apiKey          String
+  supportConsoles Boolean @default(true)
+  supportGames    Boolean @default(true)
+
+  @@map("api_config")
+}
